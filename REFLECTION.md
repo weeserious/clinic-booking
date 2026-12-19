@@ -1,7 +1,5 @@
 # Section 4: AI reflection
 
-> DRAFT. Items marked [YOU] need your own answer. Only you know them. Delete this note before you submit.
-
 ## 1. What did I use AI for across the four sections?
 
 I used Claude Code (Claude Opus 5.5) as a coding agent in my editor.
