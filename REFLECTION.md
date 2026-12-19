@@ -22,5 +22,3 @@ There were three real ones in this session:
 - **Broken generated migration.** Alembic's autogenerate wrote a migration that used `app.db.UTCDateTime` without importing it, and it would have crashed on a clean database. This was caught by reading the generated file before keeping it. The migration was rewritten by hand with plain `sa.DateTime(timezone=True)`, and `tests/test_migrations.py` was added. It runs the migration on an empty database and checks that the result matches the models exactly, so this can't slip through again.
 - **A wrong test.** One test expected `OUTSIDE_WORKING_HOURS` for 07:30 on the test day. But the test clock is set to 07:00, so 07:30 is also within the 1-hour rule and the API correctly returned `TOO_SOON` first. The failing test run showed it. The code was right and the test case was moved to the next day.
 - **Old dependency versions.** The first `requirements.txt` pinned versions from late 2024. This was noticed after the first install and they were updated to current releases before the first test run.
-
-## 4. Two decisions I made without AI, and why I trusted my own judgment
