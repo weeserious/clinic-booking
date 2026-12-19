@@ -27,5 +27,3 @@ There were three real ones in this session:
 
 1. [YOU]
 2. [YOU]
-
-Some ideas, only if they are true for you: choosing to host on your own k3s cluster instead of Render or Railway, keeping the repository private and sharing it with the reviewers, or how strict the cancel and reschedule rules should be.
