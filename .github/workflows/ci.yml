@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [postgres, sqlite]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: clinic
+          POSTGRES_DB: clinic_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clinic -d clinic_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: pytest
+        env:
+          TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql+psycopg://clinic:clinic@localhost:5432/clinic_test' || '' }}
+        run: pytest
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP_URL: https://clinic-booking.elkardev.co.ke
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - id: build
+        env:
+          REGISTRY: ghcr.io/${{ github.repository_owner }}
+        run: |
+          tag="${GITHUB_SHA::12}"
+          image="$REGISTRY/plat/clinic-booking:$tag"
+          docker build --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$image" .
+          docker push "$image"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Point the platform at the new image
+        env:
+          DEPLOY_KEY: ${{ secrets.PLATFORM_DEPLOY_KEY }}
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          [ -n "$DEPLOY_KEY" ] || { echo "::error::PLATFORM_DEPLOY_KEY is not set"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/platform
+          chmod 600 ~/.ssh/platform
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/platform -o IdentitiesOnly=yes"
+          git clone --depth 1 "git@github.com:${{ github.repository_owner }}/platform.git" platform
+          cd platform
+          sed -i -E "s/^(image: \{ repository: plat\/clinic-booking, tag: )[^ }]+/\1$TAG/" apps/clinic-booking.yaml
+          git diff --quiet && exit 0
+          git -c user.name="deploy-bot" -c user.email="deploy-bot@users.noreply.github.com" commit -am "deploy clinic-booking $TAG"
+          for i in 1 2 3; do git push && exit 0; git pull --rebase; done
+          exit 1
+      - name: Wait for the new version to go live
+        env:
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS "$APP_URL/health" | jq -r .version || true)
+            echo "live version: ${live:-none}"
+            [ "$live" = "$TAG" ] && exit 0
+            sleep 10
+          done
+          echo "::error::$TAG was not live after 10 minutes"
+          exit 1
