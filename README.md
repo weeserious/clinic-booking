@@ -236,4 +236,12 @@ The image runs as a non-root user with a read-only filesystem. The database pass
 
 `main` is the only branch that deploys. The `deploy` job never runs for pull requests, so PR code never touches the registry or the GitOps repository.
 
-The repository is private on a free GitHub plan, which does not allow branch protection rules. To make up for that, `deploy` depends on the `test` jobs (`needs: test`), so if something broken does reach `main`, the tests fail and nothing is deployed. With branch protection I would also require the two test checks to pass before a PR can be merged.
+`main` is protected: a pull request can only be merged once `test (postgres)` and `test (sqlite)` have passed on the latest code from `main`. The `deploy` job also depends on the tests (`needs: test`), so the merged result is tested again before it ships.
+
+### Deploys without downtime
+
+The app runs as a rolling update. Kubernetes starts the new pod first and only sends it traffic once `/health` answers. Then it gives the old pod 5 seconds to drop out of the load balancer before stopping it, and uvicorn finishes any requests still in flight. The health check stays on the whole time a new version goes out.
+
+This has one rule for the future: for a short time the old and new versions run side by side on the same database, because the new pod runs its migrations at start. So migrations must work with the code that is already running. For example, add a column in one release and only remove the old one in a later release.
+
+PostgreSQL itself is not rolled this way. Its disk can only be attached to one pod at a time, so a database restart does cause a short outage. Removing that would need a managed database or a replicated Postgres setup, which is more than a 5-doctor clinic needs today.
