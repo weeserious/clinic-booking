@@ -235,3 +235,5 @@ The image runs as a non-root user with a read-only filesystem. The database pass
 5. The job polls `/health` until it reports the new commit SHA, and fails if that does not happen within 10 minutes. So a green deploy means the new code is serving traffic, not only that an image was pushed.
 
 `main` is the only branch that deploys. The `deploy` job never runs for pull requests, so PR code never touches the registry or the GitOps repository.
+
+The repository is private on a free GitHub plan, which does not allow branch protection rules. To make up for that, `deploy` depends on the `test` jobs (`needs: test`), so if something broken does reach `main`, the tests fail and nothing is deployed. With branch protection I would also require the two test checks to pass before a PR can be merged.
