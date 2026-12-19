@@ -7,7 +7,6 @@ Built with Python 3.12, FastAPI, SQLAlchemy 2, Alembic and PostgreSQL.
 - Live API: https://clinic-booking.elkardev.co.ke
 - Interactive docs (Swagger): https://clinic-booking.elkardev.co.ke/docs
 - Health check: https://clinic-booking.elkardev.co.ke/health
-- AI reflection (Section 4): [REFLECTION.md](REFLECTION.md)
 
 The live API has 5 doctors and 3 patients (ids 1 to 3) loaded, so you can try it straight away from `/docs`.
 
