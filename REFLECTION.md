@@ -24,6 +24,3 @@ There were three real ones in this session:
 - **Old dependency versions.** The first `requirements.txt` pinned versions from late 2024. This was noticed after the first install and they were updated to current releases before the first test run.
 
 ## 4. Two decisions I made without AI, and why I trusted my own judgment
-
-1. [YOU]
-2. [YOU]
