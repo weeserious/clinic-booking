@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     slot_minutes: int = 30
     min_lead_minutes: int = 60
     version: str = "dev"
+    secret_key: str = "dev-only-change-me"
+    secure_cookies: bool = False
 
     @property
     def tz(self) -> ZoneInfo:
