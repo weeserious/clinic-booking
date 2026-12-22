@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ card.doctor.name }} · Clinic Booking{% endblock %}
+{% block content %}
+<a href="/" class="back">&larr; All doctors</a>
+<div class="card card-flat mt-3 mb-4">
+  <div class="card-body">{% include "_doctor.html" %}</div>
+</div>
+
+{% if moving %}
+<div class="alert alert-moving">Moving your appointment on {{ moving.strftime('%a %d %b') }} at {{ moving.strftime('%H:%M') }}</div>
+{% endif %}
+
+<nav class="day-strip mb-4">
+  {% for d in strip %}
+    {% if d.open %}
+    <a class="day{% if d.day == day %} active{% endif %}" href="/book/{{ card.doctor.id }}?day={{ d.day.isoformat() }}{% if move %}&move={{ move }}{% endif %}">
+      <span class="dname">{{ d.name }}</span><span class="dnum">{{ d.day.day }}</span><span class="dmon">{{ d.day.strftime('%b') }}</span>
+    </a>
+    {% else %}
+    <span class="day off"><span class="dname">{{ d.name }}</span><span class="dnum">{{ d.day.day }}</span><span class="dmon">{{ d.day.strftime('%b') }}</span></span>
+    {% endif %}
+  {% endfor %}
+</nav>
+
+<h4 class="mb-3">{{ day.strftime('%A %d %B') }}</h4>
+{% if not morning and not afternoon %}
+<div class="empty">No free times on this day.</div>
+{% endif %}
+{% for label, group in [("Morning", morning), ("Afternoon", afternoon)] %}
+  {% if group %}
+  <div class="slot-group">
+    <div class="slot-label">{{ label }}</div>
+    <div class="slots">
+      {% for s in group %}
+      <a class="slot" href="/book/{{ card.doctor.id }}/confirm?start={{ s.isoformat() | urlencode }}{% if move %}&move={{ move }}{% endif %}">{{ s.strftime('%H:%M') }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+{% endfor %}
+{% endblock %}

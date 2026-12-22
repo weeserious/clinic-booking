@@ -4,11 +4,13 @@ A REST API for a small clinic with 5 doctors. Patients can see a doctor's free 3
 
 Built with Python 3.12, FastAPI, SQLAlchemy 2, Alembic and PostgreSQL.
 
-- Live API: https://clinic-booking.elkardev.co.ke
-- Interactive docs (Swagger): https://clinic-booking.elkardev.co.ke/docs
+- Booking site: https://clinic-booking.elkardev.co.ke
+- API reference: https://clinic-booking.elkardev.co.ke/docs
 - Health check: https://clinic-booking.elkardev.co.ke/health
 
-The live API has 5 doctors and 3 patients (ids 1 to 3) loaded, so you can try it straight away from `/docs`.
+The live site has 5 doctors and 3 patients (ids 1 to 3) loaded. You can book from the web page, or call the API using the `curl` examples on `/docs`.
+
+![Booking site](docs/screenshots/home.png)
 
 ---
 
@@ -33,6 +35,36 @@ Inside the app the code is split by job:
 | `app/errors.py` | Error types and the single JSON error format |
 | `migrations/` | Alembic migrations. The app never creates tables on its own |
 | `app/seed.py` | Loads the 5 doctors and 3 demo patients, only into an empty database |
+| `app/web/` | The booking web page: routes, Jinja2 templates, one stylesheet and four photos |
+
+### The booking web page
+
+The brief only asks for an API, but a clinic's patients won't call an API, so the same app also serves a small booking site at `/`. Patients pick a doctor, pick a day and a free time, and book with their name and phone number. From "My appointments" they can move or cancel a booking.
+
+- **Server-rendered, with no JavaScript of its own.** Every step is a normal link or form post, rendered by FastAPI with Jinja2. Styling is Bootstrap 4.3 from its CDN (pinned with a subresource integrity hash) plus one stylesheet. This keeps it fast on a slow phone connection and means there is no second app to build or deploy.
+- **It calls the same `BookingService` as the API.** Every rule (working hours, 1-hour lead time, double booking, cancel and reschedule checks) is enforced in one place, so the site and the API can never disagree.
+- **No passwords.** A patient is identified by name and phone number. On first booking they are registered; later they find their appointments by entering the same name and phone. The browser remembers them in a signed session cookie (`itsdangerous`, secret from `CLINIC_SECRET_KEY`, `Secure` and `SameSite=Lax` in production). A patient can only see, move or cancel their own appointments. For a real clinic I would add a one-time code sent by SMS before showing someone's bookings.
+- **The day picker opens on the first day with free times**, not on today, so a patient visiting in the evening doesn't land on an empty day.
+- **Opening hours are calculated from the doctors' working hours**, so they can't drift out of date.
+
+| | |
+|---|---|
+| ![Choose a time](docs/screenshots/choose-time.png) | ![Confirm](docs/screenshots/confirm.png) |
+| ![My appointments](docs/screenshots/my-appointments.png) | ![Cancel](docs/screenshots/cancel.png) |
+| ![Find my appointments](docs/screenshots/find.png) | ![Phone](docs/screenshots/mobile-choose-time.png) |
+
+### The API reference page
+
+FastAPI's built-in Swagger UI and ReDoc are switched off. `/docs` is a reference page of my own, server-rendered in the same style as the booking site. It is built at request time from the app's OpenAPI schema, so it can't fall out of step with the code:
+
+- each endpoint shows its method, path, parameters, body fields with their limits (for example "3–500 characters"), the response model and every error code it can return
+- the error codes come from `responses=documented(...)` on each route, which also puts them in `/openapi.json`
+- every endpoint has a `curl` example with a real future date, and GET examples are links that open the live JSON
+- `/openapi.json` is still there for client generators and tools like Postman
+
+![API reference](docs/screenshots/api-reference.png)
+
+Photos are from [Unsplash](https://unsplash.com/license) and stored in the repository, so the site does not depend on their servers.
 
 ### Data model
 
@@ -170,7 +202,7 @@ I used 409 when the request is fine but clashes with the current state of the da
 docker compose up --build
 ```
 
-The API is on http://localhost:8000/docs. If port 8000 is taken, run `API_PORT=8098 docker compose up --build`. On start the container runs the migrations, loads the seed data if the database is empty, then starts uvicorn.
+The site is on http://localhost:8000 and the API reference on http://localhost:8000/docs. If port 8000 is taken, run `API_PORT=8098 docker compose up --build`. On start the container runs the migrations, loads the seed data if the database is empty, then starts uvicorn.
 
 ### Without Docker (SQLite)
 
@@ -191,12 +223,13 @@ TEST_DATABASE_URL=postgresql+psycopg://clinic:clinic@localhost:5432/clinic_test 
 ruff check . && ruff format --check .
 ```
 
-There are 42 tests. The clock is fixed in the tests (Monday 4 January 2027, 07:00 Nairobi time), so the results don't depend on the day you run them.
+There are 58 tests. The clock is fixed in the tests (Monday 4 January 2027, 07:00 Nairobi time), so the results don't depend on the day you run them.
 
 - `tests/test_slots.py`: slot generation from working hours.
 - `tests/test_booking.py`: every rule for book, availability, cancel, reschedule and the patient list, through the HTTP API.
 - `tests/test_concurrency.py`: the database index blocks a second booking, cancelled rows don't block, and two threads racing for one slot end with exactly one booking.
 - `tests/test_migrations.py`: the migration builds the same schema as the models, and downgrades cleanly.
+- `tests/test_web.py`: the API reference page and the booking site, from choosing a time to booking, finding, moving and cancelling, including that one patient cannot touch another's appointment.
 
 ### Settings
 
@@ -207,6 +240,8 @@ There are 42 tests. The clock is fixed in the tests (Monday 4 January 2027, 07:0
 | `CLINIC_SLOT_MINUTES` | `30` |
 | `CLINIC_MIN_LEAD_MINUTES` | `60` |
 | `CLINIC_SEED_DEMO_DATA` | `true` (Docker start script only) |
+| `CLINIC_SECRET_KEY` | `dev-only-change-me`. Signs the web session cookie; set a long random value in production |
+| `CLINIC_SECURE_COOKIES` | `false`. Set to `true` behind HTTPS |
 
 ---
 

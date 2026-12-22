@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>{% block title %}Clinic Booking{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Nunito:400,600,700,800&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <nav class="navbar navbar-expand navbar-light bg-white topbar">
+    <div class="container">
+      <a class="navbar-brand" href="/"><span class="brand-mark">+</span> Clinic Booking</a>
+      <ul class="navbar-nav ml-auto align-items-center">
+        <li class="nav-item d-none d-sm-block"><a class="nav-link" href="/">Doctors</a></li>
+        <li class="nav-item"><a class="nav-link" href="/my-appointments">My appointments</a></li>
+        {% if patient %}
+        <li class="nav-item d-none d-md-block"><span class="nav-link who">{{ patient.name }}</span></li>
+        <li class="nav-item">
+          <form method="post" action="/sign-out" class="form-inline">
+            <button class="btn btn-sm btn-outline-secondary ml-2" type="submit">Sign out</button>
+          </form>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+  </nav>
+
+  {% block hero %}{% endblock %}
+
+  <main class="{% block main_class %}container py-5{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block after %}{% endblock %}
+
+  <footer class="footer">
+    <div class="container d-flex flex-wrap justify-content-between">
+      <span>Clinic Booking</span>
+      <span><a href="/docs">API</a> &middot; <a href="https://github.com/weeserious/clinic-booking">Source</a></span>
+    </div>
+  </footer>
+</body>
+</html>

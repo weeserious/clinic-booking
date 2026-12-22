@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}API reference · Clinic Booking{% endblock %}
+{% block main_class %}container py-5{% endblock %}
+{% block content %}
+<div class="row">
+  <aside class="col-lg-3 mb-4">
+    <nav class="ref-nav">
+      <div class="ref-nav-title">API v{{ version }}</div>
+      <a href="#start" class="ref-link">Basics</a>
+      <a href="#errors" class="ref-link">Errors</a>
+      {% for g in groups %}
+      <div class="ref-nav-group">{{ g.title }}</div>
+      {% for op in g.ops %}
+      <a href="#{{ op.id }}" class="ref-link"><span class="verb verb-{{ op.method }}">{{ op.method | upper }}</span>{{ op.summary }}</a>
+      {% endfor %}
+      {% endfor %}
+      <a href="/openapi.json" class="ref-link ref-raw">openapi.json</a>
+    </nav>
+  </aside>
+
+  <div class="col-lg-9">
+    <section id="start" class="ref-card">
+      <h1 class="ref-title">API reference</h1>
+      <table class="table table-sm ref-facts mb-0">
+        <tr><th>Base URL</th><td><code>{{ base }}</code></td></tr>
+        <tr><th>Format</th><td>JSON in and out</td></tr>
+        <tr><th>Times</th><td>ISO 8601. Responses are in clinic time (<code>+03:00</code>). A time sent without an offset is read as clinic time.</td></tr>
+        <tr><th>Slots</th><td>30 minutes, at least 1 hour ahead</td></tr>
+        <tr><th>Login</th><td>None</td></tr>
+      </table>
+    </section>
+
+    <section id="errors" class="ref-card">
+      <h2 class="ref-h2">Errors</h2>
+      <pre class="code">{"error": {"code": "SLOT_TAKEN", "message": "That slot is already booked."}}</pre>
+      <div class="row">
+        {% for code, status in codes %}
+        <div class="col-md-6 col-xl-4"><div class="err-row"><span class="status status-{{ status }}">{{ status }}</span><code>{{ code }}</code></div></div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% for g in groups %}
+    <h2 class="ref-group">{{ g.title }}</h2>
+    {% for op in g.ops %}
+    <section id="{{ op.id }}" class="ref-card ref-op">
+      <div class="op-head">
+        <span class="verb verb-lg verb-{{ op.method }}">{{ op.method | upper }}</span>
+        <code class="op-path">{{ op.path }}</code>
+      </div>
+      <h3 class="op-title">{{ op.summary }}</h3>
+      {% if op.description %}<p class="op-about">{{ op.description }}</p>{% endif %}
+
+      {% if op.params %}
+      <div class="ref-label">Parameters</div>
+      <table class="table table-sm ref-table">
+        {% for p in op.params %}
+        <tr><td><code>{{ p.name }}</code></td><td class="t-type">{{ p.type }}</td><td class="t-where">{{ p.where }}{% if p.required %} · required{% endif %}</td><td>{{ p.about }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      {% if op.body %}
+      <div class="ref-label">Body <span class="ref-model">{{ op.body_name }}</span></div>
+      <table class="table table-sm ref-table">
+        {% for f in op.body %}
+        <tr><td><code>{{ f.name }}</code></td><td class="t-type">{{ f.type }}</td><td class="t-where">{% if f.required %}required{% else %}optional{% endif %}</td><td>{{ f.limits }}{% if f.limits and f.about %}. {% endif %}{{ f.about }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      <div class="ref-label">Response <span class="status status-ok">{{ op.ok_code }}</span> <span class="ref-model">{{ op.ok_name }}</span></div>
+      {% if op.ok %}
+      <table class="table table-sm ref-table">
+        {% for f in op.ok %}
+        <tr><td><code>{{ f.name }}</code></td><td class="t-type">{{ f.type }}</td><td colspan="2">{{ f.about }}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+
+      {% if op.errors %}
+      <div class="ref-label">Errors</div>
+      <div class="mb-3">
+        {% for e in op.errors %}{% for c in e.codes %}<span class="err-chip"><span class="status status-{{ e.status }}">{{ e.status }}</span>{{ c }}</span>{% endfor %}{% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="ref-label">Example{% if op.open %} <a href="{{ op.open }}" class="open-link">Open &rarr;</a>{% endif %}</div>
+      <pre class="code">{{ op.curl }}</pre>
+    </section>
+    {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

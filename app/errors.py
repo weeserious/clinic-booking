@@ -2,7 +2,17 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorOut(BaseModel):
+    error: ErrorDetail
 
 
 class AppError(Exception):
@@ -58,3 +68,32 @@ def install_error_handlers(app: FastAPI) -> None:
             content=_body("HTTP_ERROR", str(exc.detail)),
             headers=getattr(exc, "headers", None),
         )
+
+
+ERROR_STATUS = {
+    "DOCTOR_NOT_FOUND": 404,
+    "PATIENT_NOT_FOUND": 404,
+    "APPOINTMENT_NOT_FOUND": 404,
+    "SLOT_TAKEN": 409,
+    "PATIENT_BUSY": 409,
+    "ALREADY_CANCELLED": 409,
+    "APPOINTMENT_CANCELLED": 409,
+    "APPOINTMENT_STARTED": 409,
+    "PATIENT_EXISTS": 409,
+    "SLOT_IN_PAST": 422,
+    "TOO_SOON": 422,
+    "OUTSIDE_WORKING_HOURS": 422,
+    "SLOT_NOT_ALIGNED": 422,
+    "SAME_SLOT": 422,
+    "VALIDATION_ERROR": 422,
+}
+
+
+def documented(*codes: str) -> dict[int | str, dict]:
+    grouped: dict[int, list[str]] = {}
+    for code in (*codes, "VALIDATION_ERROR"):
+        grouped.setdefault(ERROR_STATUS[code], []).append(code)
+    return {
+        status_code: {"description": ", ".join(dict.fromkeys(names)), "model": ErrorOut}
+        for status_code, names in sorted(grouped.items())
+    }

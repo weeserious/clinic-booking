@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Confirm · Clinic Booking{% endblock %}
+{% block content %}
+<a href="/book/{{ card.doctor.id }}?day={{ when.date().isoformat() }}{% if move %}&move={{ move }}{% endif %}" class="back">&larr; Other times</a>
+<div class="row justify-content-center mt-3">
+  <div class="col-lg-7">
+    <div class="card card-flat">
+      <div class="card-header ticket">
+        <div class="ticket-date">{{ when.strftime('%A %d %B %Y') }}</div>
+        <div class="ticket-time">{{ when.strftime('%H:%M') }}</div>
+      </div>
+      <div class="card-body">
+        {% include "_doctor.html" %}
+        <hr>
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        {% if move %}
+        <form method="post" action="/my-appointments/{{ move }}/move">
+          <input type="hidden" name="start" value="{{ when.isoformat() }}">
+          <button class="btn btn-coral btn-lg btn-block" type="submit">Move my appointment here</button>
+        </form>
+        {% else %}
+        <form method="post" action="/book/{{ card.doctor.id }}/confirm">
+          <input type="hidden" name="start" value="{{ when.isoformat() }}">
+          {% if patient %}
+          <p class="booking-as">Booking for <strong>{{ patient.name }}</strong></p>
+          {% else %}
+          <div class="form-group">
+            <label for="name">Full name</label>
+            <input class="form-control" id="name" name="name" value="{{ form.name or '' }}" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="phone">Phone number</label>
+              <input class="form-control" id="phone" name="phone" type="tel" value="{{ form.phone or '' }}" required>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="email">Email <span class="text-muted">(optional)</span></label>
+              <input class="form-control" id="email" name="email" type="email" value="{{ form.email or '' }}">
+            </div>
+          </div>
+          {% endif %}
+          <div class="form-group">
+            <label for="reason">Reason for visit <span class="text-muted">(optional)</span></label>
+            <textarea class="form-control" id="reason" name="reason" rows="2" maxlength="255">{{ form.reason or '' }}</textarea>
+          </div>
+          <button class="btn btn-coral btn-lg btn-block" type="submit">Book appointment</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

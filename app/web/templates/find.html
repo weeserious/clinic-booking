@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My appointments · Clinic Booking{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="card card-flat overflow-hidden">
+      <div class="row no-gutters">
+        <div class="col-md-5 d-none d-md-block side-photo" style="background-image: url('/static/img/stethoscope.jpg')"></div>
+        <div class="col-md-7">
+          <div class="card-body p-4 p-lg-5">
+            <h3 class="mb-4">My appointments</h3>
+            {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+            <form method="post" action="/my-appointments/find">
+              <div class="form-group">
+                <label for="name">Full name</label>
+                <input class="form-control" id="name" name="name" value="{{ form.name or '' }}" required>
+              </div>
+              <div class="form-group">
+                <label for="phone">Phone number</label>
+                <input class="form-control" id="phone" name="phone" type="tel" value="{{ form.phone or '' }}" required>
+              </div>
+              <button class="btn btn-teal btn-block" type="submit">Show my appointments</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
